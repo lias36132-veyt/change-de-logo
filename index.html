@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Mon Site</title>
+  <style>
+    body {
+      background-color: #121212;
+      color: white;
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      gap: 18px;
+    }
+
+    .cloak-bar {
+      display: flex;
+      gap: 12px;
+      background-color: #000000;
+      padding: 12px 18px;
+      border-radius: 10px;
+      border: 1px solid #333;
+    }
+
+    .cloak-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 6px;
+      transition: transform 0.15s, background-color 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cloak-btn:hover {
+      transform: scale(1.15);
+      background-color: #222;
+    }
+
+    .cloak-btn img {
+      width: 28px;
+      height: 28px;
+      border-radius: 4px;
+    }
+
+    .custom-box {
+      background-color: #1e1e1e;
+      padding: 18px;
+      border-radius: 10px;
+      border: 1px solid #333;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 340px;
+    }
+
+    .custom-box input[type="text"],
+    .custom-box input[type="file"],
+    .custom-box button {
+      padding: 8px;
+      border-radius: 5px;
+      border: 1px solid #444;
+      background-color: #2a2a2a;
+      color: white;
+      font-size: 14px;
+    }
+
+    .custom-box button {
+      background-color: #2563eb;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .custom-box button:hover {
+      background-color: #1d4ed8;
+    }
+
+    /* Zone d'aperçu visible sur la page */
+    .preview-box {
+      background-color: #181818;
+      padding: 15px;
+      border-radius: 10px;
+      border: 1px solid #333;
+      width: 340px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tab-sim {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background-color: #2b2b2b;
+      padding: 8px 14px;
+      border-radius: 8px 8px 0 0;
+      width: 90%;
+      border-bottom: 2px solid #2563eb;
+    }
+
+    .tab-sim img {
+      width: 18px;
+      height: 18px;
+      border-radius: 3px;
+    }
+
+    .tab-sim span {
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #previewVideo {
+      width: 100%;
+      max-height: 180px;
+      border-radius: 6px;
+      display: none;
+      background: black;
+    }
+
+    .note {
+      font-size: 12px;
+      color: #aaa;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <h3>1. Choisir un logo rapide :</h3>
+
+  <div class="cloak-bar">
+    <button class="cloak-btn" title="Google Classroom" onclick="setCloak('Accueil - Classroom', 'https://gstatic.com')">
+      <img src="https://gstatic.com" alt="Classroom">
+    </button>
+    <button class="cloak-btn" title="Google Drive" onclick="setCloak('Mon Drive - Google Drive', 'https://gstatic.com')">
+      <img src="https://gstatic.com" alt="Drive">
+    </button>
+    <button class="cloak-btn" title="Google" onclick="setCloak('Google', 'https://google.com')">
+      <img src="https://google.com" alt="Google">
+    </button>
+    <button class="cloak-btn" title="Clever" onclick="setCloak('Clever | Portal', 'https://clever.com')">
+      <img src="https://clever.com" alt="Clever">
+    </button>
+    <button class="cloak-btn" title="Google Docs" onclick="setCloak('Document sans titre - Google Docs', 'https://gstatic.com')">
+      <img src="https://gstatic.com" alt="Docs">
+    </button>
+    <button class="cloak-btn" title="Gmail" onclick="setCloak('Boîte de réception - Gmail', 'https://gstatic.com')">
+      <img src="https://gstatic.com" alt="Gmail">
+    </button>
+  </div>
+
+  <h3>2. Importer une image ou une vidéo :</h3>
+
+  <div class="custom-box">
+    <input type="text" id="customTitle" placeholder="Nom de l'onglet (ex: YouTube)">
+    <input type="file" id="customFile" accept="image/*,video/*">
+    <button onclick="applyCustomCloak()">Appliquer le fichier</button>
+    <div class="note">Accepte PNG, JPG, GIF et vidéos (MP4, WebM)</div>
+  </div>
+
+  <!-- Aperçu visible sur la page -->
+  <div class="preview-box">
+    <div class="note">Aperçu en direct de l'onglet :</div>
+    <div class="tab-sim">
+      <img id="previewTabIcon" src="https://gstatic.com" alt="Logo">
+      <span id="previewTabTitle">Mon Site</span>
+    </div>
+    <!-- Lecteur vidéo visible quand une vidéo est importée -->
+    <video id="previewVideo" controls muted loop playsinline></video>
+  </div>
+
+  <canvas id="faviconCanvas" width="32" height="32" style="display:none;"></canvas>
+
+  <script>
+    let animationInterval = null;
+
+    // Met à jour le vrai onglet ET l'aperçu sur la page
+    function updateFavicon(url) {
+      let link = document.querySelector("link[rel*='icon']");
+      if (!link) {
+        link = document.createElement('link');
+        link.rel = 'icon';
+        document.head.appendChild(link);
+      }
+      link.href = url;
+      document.getElementById('previewTabIcon').src = url;
+    }
+
+    function updateTitle(title) {
+      document.title = title;
+      document.getElementById('previewTabTitle').textContent = title;
+    }
+
+    // Arrête la vidéo si on passe sur une image fixe
+    function stopVideoCloak() {
+      if (animationInterval) {
+        clearInterval(animationInterval);
+        animationInterval = null;
+      }
+      const video = document.getElementById('previewVideo');
+      video.pause();
+      video.src = "";
+      video.style.display = "none";
+    }
+
+    // Applique une image fixe
+    function setCloak(title, iconData) {
+      stopVideoCloak();
+
+      if (title) {
+        updateTitle(title);
+        localStorage.setItem('cloakTitle', title);
+      }
+
+      if (iconData) {
+        updateFavicon(iconData);
+        localStorage.setItem('cloakIcon', iconData);
+      }
+    }
+
+    // Lance la vidéo visible sur la page et animée dans l'onglet
+    function startVideoCloak(videoUrl, title) {
+      stopVideoCloak();
+      if (title) {
+        updateTitle(title);
+        localStorage.setItem('cloakTitle', title);
+      }
+
+      const video = document.getElementById('previewVideo');
+      const canvas = document.getElementById('faviconCanvas');
+      const ctx = canvas.getContext('2d');
+
+      video.style.display = "block";
+      video.src = videoUrl;
+      video.play();
+
+      animationInterval = setInterval(() => {
+        if (!video.paused && !video.ended) {
+          ctx.drawImage(video, 0, 0, 32, 32);
+          updateFavicon(canvas.toDataURL('image/png'));
+        }
+      }, 100);
+    }
+
+    // Gère le fichier sélectionné
+    function applyCustomCloak() {
+      const titleInput = document.getElementById('customTitle').value;
+      const fileInput = document.getElementById('customFile');
+      const file = fileInput.files[0];
+
+      if (file) {
+        if (file.type.startsWith('video/')) {
+          const videoUrl = URL.createObjectURL(file);
+          startVideoCloak(videoUrl, titleInput || document.title);
+        } else {
+          const reader = new FileReader();
+          reader.onload = function(e) {
+            setCloak(titleInput || document.title, e.target.result);
+          };
+          reader.readAsDataURL(file);
+        }
+      } else if (titleInput) {
+        updateTitle(titleInput);
+        localStorage.setItem('cloakTitle', titleInput);
+      }
+    }
+
+    // Restaure la sauvegarde au démarrage
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedTitle = localStorage.getItem('cloakTitle');
+      const savedIcon = localStorage.getItem('cloakIcon');
+      if (savedTitle) updateTitle(savedTitle);
+      if (savedIcon) updateFavicon(savedIcon);
+    });
+  </script>
+
+</body>
+</html>
