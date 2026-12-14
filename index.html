@@ -5,101 +5,16 @@
   <title>Accueil</title>
   <script src="cloak.js"></script>
   <style>
-    body {
-      background-color: #121212;
-      color: white;
-      font-family: Arial, sans-serif;
-      margin: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      user-select: none;
-    }
-
-    nav {
-      width: 100%;
-      background-color: #000;
-      padding: 15px;
-      display: flex;
-      justify-content: center;
-      gap: 20px;
-      border-bottom: 1px solid #333;
-    }
-    nav a {
-      color: white;
-      text-decoration: none;
-      font-weight: bold;
-      padding: 8px 16px;
-      border-radius: 6px;
-      background-color: #222;
-    }
-    nav a.active {
-      background-color: #2563eb;
-    }
-
-    .games-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 20px;
-      width: 85%;
-      max-width: 750px;
-      margin-top: 40px;
-    }
-    .game-card {
-      background-color: #1e1e1e;
-      border: 1px solid #333;
-      border-radius: 10px;
-      padding: 25px;
-      text-align: center;
-      cursor: pointer;
-      transition: transform 0.2s, border-color 0.2s;
-    }
-    .game-card:hover {
-      transform: scale(1.05);
-      border-color: #2563eb;
-    }
-
-    .screen {
-      display: none;
-      margin-top: 25px;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-    }
-
-    canvas {
-      background-color: #1a1a1a;
-      border: 3px solid #333;
-      border-radius: 10px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.6);
-      cursor: pointer;
-    }
-
-    .hud {
-      display: flex;
-      gap: 20px;
-      font-size: 18px;
-      font-weight: bold;
-      background: #1e1e1e;
-      padding: 8px 20px;
-      border-radius: 8px;
-      border: 1px solid #333;
-    }
-
-    button.back-btn {
-      padding: 8px 15px;
-      background: #dc2626;
-      color: white;
-      border: none;
-      border-radius: 5px;
-      cursor: pointer;
-      font-weight: bold;
-    }
-
-    .controls-hint {
-      font-size: 13px;
-      color: #aaa;
-    }
+    body { background: #121212; color: white; font-family: Arial, sans-serif; margin: 0; display: flex; flex-direction: column; align-items: center; }
+    nav { width: 100%; background: #000; padding: 15px; display: flex; justify-content: center; gap: 20px; border-bottom: 1px solid #333; }
+    nav a { color: white; text-decoration: none; font-weight: bold; padding: 8px 16px; border-radius: 6px; background: #222; }
+    nav a.active { background: #2563eb; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; width: 90%; max-width: 750px; margin-top: 40px; }
+    .card { background: #1e1e1e; border: 1px solid #333; border-radius: 10px; padding: 20px; text-align: center; cursor: pointer; }
+    .card:hover { border-color: #2563eb; transform: scale(1.03); }
+    .screen { display: none; margin-top: 20px; flex-direction: column; align-items: center; gap: 10px; }
+    canvas { background: #1a1a1a; border: 2px solid #444; border-radius: 8px; }
+    .back { padding: 8px 15px; background: #dc2626; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
   </style>
 </head>
 <body>
@@ -109,431 +24,166 @@
     <a href="settings.html">⚙️ Settings</a>
   </nav>
 
-  <!-- Menu principal -->
-  <div class="games-grid" id="menuJeux">
-    <div class="game-card" onclick="demarrerTrex()">
-      <h2>🦖 T-Rex Dino</h2>
-      <p>Saute les cactus • Hors-ligne</p>
-    </div>
-
-    <div class="game-card" onclick="demarrerRunner()">
-      <h2>🏃 Subway Runner</h2>
-      <p>3 Rails • Hors-ligne</p>
-    </div>
-
-    <div class="game-card" onclick="demarrerSnake()">
-      <h2>🐍 Snake</h2>
-      <p>Classique • Hors-ligne</p>
-    </div>
+  <!-- MENU DES 3 JEUX -->
+  <div class="grid" id="menu">
+    <div class="card" onclick="playTrex()"><h2>🦖 T-Rex</h2><p>Clique pour jouer</p></div>
+    <div class="card" onclick="playRunner()"><h2>🏃 Runner</h2><p>Clique pour jouer</p></div>
+    <div class="card" onclick="playSnake()"><h2>🐍 Snake</h2><p>Clique pour jouer</p></div>
   </div>
 
-  <!-- ÉCRAN 1 : JEU T-REX -->
-  <div class="screen" id="trexScreen">
-    <div style="display:flex; width:100%; justify-content:space-between; align-items:center;">
-      <button class="back-btn" onclick="retourMenu()">⬅ Retour</button>
-      <div class="hud">
-        <span>Score : <span id="trexScore">0</span></span>
-        <span style="color:#60a5fa;">Record : <span id="trexBest">0</span></span>
-      </div>
+  <!-- ÉCRAN JEU -->
+  <div class="screen" id="gameBox">
+    <div style="display:flex; gap:20px; align-items:center;">
+      <button class="back" onclick="goHome()">⬅ Retour</button>
+      <b id="hud">Score : 0</b>
     </div>
-    <canvas id="trexCanvas" width="600" height="240"></canvas>
-    <div class="controls-hint">ESPACE / Flèche HAUT / Clic pour sauter | Flèche BAS pour se baisser</div>
-  </div>
-
-  <!-- ÉCRAN 2 : SUBWAY RUNNER -->
-  <div class="screen" id="runnerScreen">
-    <div style="display:flex; width:100%; justify-content:space-between; align-items:center;">
-      <button class="back-btn" onclick="retourMenu()">⬅ Retour</button>
-      <div class="hud">
-        <span>Score : <span id="runScore">0</span></span>
-        <span style="color:#fbbf24;">Pièces : <span id="runCoins">0</span></span>
-      </div>
-    </div>
-    <canvas id="runnerCanvas" width="420" height="500"></canvas>
-    <div class="controls-hint">⬅ ➡ Changer de rail | ⬆ Sauter | ⬇ Rouler</div>
-  </div>
-
-  <!-- ÉCRAN 3 : SNAKE -->
-  <div class="screen" id="snakeScreen">
-    <div style="display:flex; width:100%; justify-content:space-between; align-items:center;">
-      <button class="back-btn" onclick="retourMenu()">⬅ Retour</button>
-      <div class="hud">Score : <span id="snakeScore">0</span></div>
-    </div>
-    <canvas id="snakeCanvas" width="400" height="400"></canvas>
-    <div class="controls-hint">Utilise les flèches du clavier</div>
+    <canvas id="cv" width="600" height="300"></canvas>
+    <small id="hint" style="color:#aaa;"></small>
   </div>
 
   <script>
-    let animFrame = null;
-    let gameTimer = null;
+    const cv = document.getElementById('cv');
+    const ctx = cv.getContext('2d');
+    const hud = document.getElementById('hud');
+    const hint = document.getElementById('hint');
+    let loopId = null;
 
-    function retourMenu() {
-      cancelAnimationFrame(animFrame);
-      clearInterval(gameTimer);
+    function goHome() {
+      cancelAnimationFrame(loopId);
+      clearInterval(loopId);
       document.onkeydown = null;
-      document.onkeyup = null;
-      document.getElementById('trexScreen').style.display = 'none';
-      document.getElementById('runnerScreen').style.display = 'none';
-      document.getElementById('snakeScreen').style.display = 'none';
-      document.getElementById('menuJeux').style.display = 'grid';
+      cv.onclick = null;
+      document.getElementById('gameBox').style.display = 'none';
+      document.getElementById('menu').style.display = 'grid';
     }
 
-    // ==========================================
-    // JEU 1 : T-REX DINO (HORS-LIGNE)
-    // ==========================================
-    function demarrerTrex() {
-      document.getElementById('menuJeux').style.display = 'none';
-      document.getElementById('trexScreen').style.display = 'flex';
-
-      const canvas = document.getElementById('trexCanvas');
-      const ctx = canvas.getContext('2d');
-
-      let dino = { x: 50, y: 180, w: 34, h: 44, vy: 0, gravity: 0.75, jumpPower: -13, grounded: true, ducking: false };
-      let obstacles = [];
-      let speed = 6;
-      let score = 0;
-      let best = localStorage.getItem('trexBest') || 0;
-      let frame = 0;
-      let gameOver = false;
-
-      document.getElementById('trexBest').innerText = best;
-
-      function sauter() {
-        if (gameOver) {
-          demarrerTrex();
-          return;
-        }
-        if (dino.grounded) {
-          dino.vy = dino.jumpPower;
-          dino.grounded = false;
-        }
-      }
-
-      canvas.onclick = sauter;
-
-      document.onkeydown = function(e) {
-        if (e.code === 'Space' || e.key === 'ArrowUp' || e.key === 'w') {
-          e.preventDefault();
-          sauter();
-        }
-        if (e.key === 'ArrowDown' || e.key === 's') {
-          e.preventDefault();
-          dino.ducking = true;
-        }
-      };
-
-      document.onkeyup = function(e) {
-        if (e.key === 'ArrowDown' || e.key === 's') {
-          dino.ducking = false;
-        }
-      };
-
-      function loop() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        // Sol
-        ctx.strokeStyle = '#666';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(0, 224);
-        ctx.lineTo(canvas.width, 224);
-        ctx.stroke();
-
-        if (!gameOver) {
-          frame++;
-          score += 0.15;
-          speed = 6 + Math.floor(score / 100) * 0.5;
-          document.getElementById('trexScore').innerText = Math.floor(score);
-
-          // Physique du Dino
-          let currentH = dino.ducking && dino.grounded ? 24 : 44;
-          dino.y += dino.vy;
-          if (dino.y + currentH < 224) {
-            dino.vy += dino.gravity;
-            dino.grounded = false;
-          } else {
-            dino.y = 224 - currentH;
-            dino.vy = 0;
-            dino.grounded = true;
-          }
-
-          // Création des cactus ou oiseaux
-          if (frame % Math.max(45, Math.floor(95 - speed * 3)) === 0) {
-            if (score > 150 && Math.random() > 0.65) {
-              // Oiseau en hauteur
-              obstacles.push({ x: canvas.width, y: 170, w: 30, h: 20, type: 'bird' });
-            } else {
-              // Cactus au sol
-              let h = 30 + Math.random() * 20;
-              obstacles.push({ x: canvas.width, y: 224 - h, w: 22, h: h, type: 'cactus' });
-            }
-          }
-
-          // Déplacement & Collisions
-          for (let i = obstacles.length - 1; i >= 0; i--) {
-            let obs = obstacles[i];
-            obs.x -= speed;
-
-            let dinoTop = dino.y;
-            let dinoBottom = dino.y + currentH;
-            let dinoRight = dino.x + (dino.ducking ? 44 : 30);
-
-            if (
-              dino.x < obs.x + obs.w - 4 &&
-              dinoRight > obs.x + 4 &&
-              dinoTop < obs.y + obs.h - 4 &&
-              dinoBottom > obs.y + 4
-            ) {
-              gameOver = true;
-              if (Math.floor(score) > best) {
-                best = Math.floor(score);
-                localStorage.setItem('trexBest', best);
-                document.getElementById('trexBest').innerText = best;
-              }
-            }
-
-            if (obs.x + obs.w < 0) obstacles.splice(i, 1);
-          }
-        }
-
-        // Dessiner le T-Rex
-        let drawH = dino.ducking && dino.grounded ? 24 : 44;
-        let drawW = dino.ducking && dino.grounded ? 46 : 32;
-        ctx.fillStyle = '#4ade80';
-        ctx.fillRect(dino.x, dino.y, drawW, drawH);
-        // Œil du Dino
-        ctx.fillStyle = '#000';
-        ctx.fillRect(dino.x + drawW - 10, dino.y + 6, 4, 4);
-
-        // Dessiner les obstacles
-        obstacles.forEach(obs => {
-          ctx.fillStyle = obs.type === 'bird' ? '#facc15' : '#ef4444';
-          ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
-        });
-
-        if (gameOver) {
-          ctx.fillStyle = 'rgba(0,0,0,0.7)';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.fillStyle = 'white';
-          ctx.font = 'bold 24px Arial';
-          ctx.textAlign = 'center';
-          ctx.fillText('GAME OVER !', canvas.width / 2, 105);
-          ctx.font = '16px Arial';
-          ctx.fillStyle = '#60a5fa';
-          ctx.fillText('Appuie sur ESPACE ou Clique pour rejouer', canvas.width / 2, 140);
-        }
-
-        animFrame = requestAnimationFrame(loop);
-      }
-      loop();
+    function openCanvas(w, h, textHint) {
+      document.getElementById('menu').style.display = 'none';
+      document.getElementById('gameBox').style.display = 'flex';
+      cv.width = w;
+      cv.height = h;
+      hint.innerText = textHint;
     }
 
-    // ==========================================
-    // JEU 2 : SUBWAY RUNNER (3 RAILS HORS-LIGNE)
-    // ==========================================
-    function demarrerRunner() {
-      document.getElementById('menuJeux').style.display = 'none';
-document.getElementById('runnerScreen').style.display = 'flex';
-const canvas = document.getElementById('runnerCanvas');
-const ctx = canvas.getContext('2d');
-let lane = 1;
-let playerX = 210;
-let playerY = 410;
-let isJumping = false;
-let isRolling = false;
-let jumpTimer = 0;
-let rollTimer = 0;
-let speed = 6;
-let score = 0;
-let coins = 0;
-let frame = 0;
-let obstacles = [];
-let coinList = [];
-let gameOver = false;
-document.onkeydown = function(e) {
-if (gameOver && e.code === 'Space') {
-demarrerRunner();
-return;
-}
-if ((e.key === 'ArrowLeft' || e.key === 'a') && lane > 0) lane--;
-if ((e.key === 'ArrowRight' || e.key === 'd') && lane < 2) lane++;
-if ((e.key === 'ArrowUp' || e.key === 'w') && !isJumping) {
-isJumping = true; isRolling = false; jumpTimer = 28;
-}
-if ((e.key === 'ArrowDown' || e.key === 's') && !isRolling) {
-isRolling = true; isJumping = false; rollTimer = 28;
-}
-};
-function getLaneX(laneIndex, y) {
-const progress = y / canvas.height;
-const center = canvas.width / 2;
-const spread = 45 + progress * 95;
-return center + (laneIndex - 1) * spread;
-}
-function loop() {
-if (!gameOver) {
-frame++;
-score += 0.2;
-speed = 6 + Math.floor(score / 200) * 0.6;
-document.getElementById('runScore').innerText = Math.floor(score);
-document.getElementById('runCoins').innerText = coins;
-const targetX = getLaneX(lane, playerY);
-playerX += (targetX - playerX) * 0.25;
-if (isJumping && --jumpTimer <= 0) isJumping = false;
-if (isRolling && --rollTimer <= 0) isRolling = false;
-if (frame % Math.max(35, Math.floor(75 - speed * 2)) === 0) {
-const types = ['train', 'lowBarrier', 'highBarrier'];
-obstacles.push({
-lane: Math.floor(Math.random() * 3),
-y: 120,
-type: types[Math.floor(Math.random() * types.length)]
-});
-}
-if (frame % 25 === 0) {
-coinList.push({ lane: Math.floor(Math.random() * 3), y: 120 });
-}
-for (let i = obstacles.length - 1; i >= 0; i--) {
-let obs = obstacles[i];
-obs.y += speed;
-if (obs.y > 380 && obs.y < 435 && obs.lane === lane) {
-if (obs.type === 'train') gameOver = true;
-if (obs.type === 'lowBarrier' && !isJumping) gameOver = true;
-if (obs.type === 'highBarrier' && !isRolling) gameOver = true;
-}
-if (obs.y > canvas.height + 100) obstacles.splice(i, 1);
-}
-for (let i = coinList.length - 1; i >= 0; i--) {
-let c = coinList[i];
-c.y += speed;
-if (c.y > 385 && c.y < 435 && c.lane === lane) {
-coins++; score += 10; coinList.splice(i, 1);
-} else if (c.y > canvas.height + 50) {
-coinList.splice(i, 1);
-}
-}
-}
-ctx.fillStyle = '#1e3a8a';
-ctx.fillRect(0, 0, canvas.width, 120);
-ctx.fillStyle = '#3f3f46';
-ctx.fillRect(0, 120, canvas.width, canvas.height - 120);
-ctx.strokeStyle = '#a1a1aa';
-ctx.lineWidth = 3;
-for (let l = 0; l < 3; l++) {
-ctx.beginPath();
-ctx.moveTo(getLaneX(l, 120) - 10, 120);
-ctx.lineTo(getLaneX(l, canvas.height) - 25, canvas.height);
-ctx.stroke();
-ctx.beginPath();
-ctx.moveTo(getLaneX(l, 120) + 10, 120);
-ctx.lineTo(getLaneX(l, canvas.height) + 25, canvas.height);
-ctx.stroke();
-}
-coinList.forEach(c => {
-const scale = (c.y - 90) / 380;
-ctx.fillStyle = '#fbbf24';
-ctx.beginPath();
-ctx.arc(getLaneX(c.lane, c.y), c.y, Math.max(4, 12 * scale), 0, Math.PI * 2);
-ctx.fill();
-});
-obstacles.forEach(obs => {
-const scale = Math.max(0.2, (obs.y - 90) / 360);
-const x = getLaneX(obs.lane, obs.y);
-const w = 75 * scale;
-if (obs.type === 'train') {
-const h = 95 * scale;
-ctx.fillStyle = '#dc2626';
-ctx.fillRect(x - w / 2, obs.y - h, w, h);
-} else if (obs.type === 'lowBarrier') {
-const h = 35 * scale;
-ctx.fillStyle = '#f97316';
-ctx.fillRect(x - w / 2, obs.y - h, w, h);
-} else {
-const h = 65 * scale;
-ctx.fillStyle = '#eab308';
-ctx.fillRect(x - w / 2, obs.y - h - 25 * scale, w, 25 * scale);
-}
-});
-let drawY = playerY;
-let pHeight = 50;
-if (isJumping) drawY -= Math.sin((jumpTimer / 28) * Math.PI) * 70;
-if (isRolling) { pHeight = 24; drawY += 26; }
-ctx.fillStyle = '#2563eb';
-ctx.fillRect(playerX - 18, drawY - pHeight, 36, pHeight);
-ctx.fillStyle = '#ef4444';
-ctx.fillRect(playerX - 16, drawY - pHeight - 8, 32, 10);
-if (gameOver) {
-ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
-ctx.fillRect(0, 0, canvas.width, canvas.height);
-ctx.fillStyle = 'white';
-ctx.font = 'bold 28px Arial';
-ctx.textAlign = 'center';
-ctx.fillText('ATTRAPÉ !', canvas.width / 2, 220);
-ctx.font = '16px Arial';
-ctx.fillStyle = '#60a5fa';
-ctx.fillText('Appuie sur ESPACE pour rejouer', canvas.width / 2, 260);
-}
-animFrame = requestAnimationFrame(loop);
-}
-loop();
-}
-// ==========================================
-// JEU 3 : SNAKE (CORRIGÉ & HORS-LIGNE)
-// ==========================================
-function demarrerSnake() {
-document.getElementById('menuJeux').style.display = 'none';
-document.getElementById('snakeScreen').style.display = 'flex';
-const canvas = document.getElementById('snakeCanvas');
-const ctx = canvas.getContext('2d');
-const box = 20;
-let snake = [{ x: 9 * box, y: 10 * box }];
-let food = {
-x: Math.floor(Math.random() * 19) * box,
-y: Math.floor(Math.random() * 19) * box
-};
-let score = 0;
-let d = "RIGHT";
-document.getElementById('snakeScore').innerText = score;
-document.onkeydown = function(e) {
-if (e.key === 'ArrowLeft' && d !== "RIGHT") d = "LEFT";
-else if (e.key === 'ArrowUp' && d !== "DOWN") d = "UP";
-else if (e.key === 'ArrowRight' && d !== "LEFT") d = "RIGHT";
-else if (e.key === 'ArrowDown' && d !== "UP") d = "DOWN";
-};
-gameTimer = setInterval(() => {
-ctx.fillStyle = "black";
-ctx.fillRect(0, 0, 400, 400);
-for (let i = 0; i < snake.length; i++) {
-ctx.fillStyle = (i === 0) ? "#2563eb" : "#60a5fa";
-ctx.fillRect(snake[i].x, snake[i].y, box - 1, box - 1);
-}
-ctx.fillStyle = "#ef4444";
-ctx.fillRect(food.x, food.y, box - 1, box - 1);
-let snakeX = snake[0].x;
-let snakeY = snake[0].y;
-if (d === "LEFT") snakeX -= box;
-if (d === "UP") snakeY -= box;
-if (d === "RIGHT") snakeX += box;
-if (d === "DOWN") snakeY += box;
-if (snakeX === food.x && snakeY === food.y) {
-score++;
-document.getElementById('snakeScore').innerText = score;
-food = {
-x: Math.floor(Math.random() * 19) * box,
-y: Math.floor(Math.random() * 19) * box
-};
-} else {
-snake.pop();
-}
-let newHead = { x: snakeX, y: snakeY };
-if (
-snakeX < 0 || snakeY < 0 || snakeX >= 400 || snakeY >= 400 ||
-snake.some(part => part.x === newHead.x && part.y === newHead.y)
-) {
-clearInterval(gameTimer);
-alert("Perdu ! Score : " + score);
-retourMenu();
-return;
-}
-snake.unshift(newHead);
-}, 110);
-}
+    // 1. JEU DU T-REX
+    function playTrex() {
+      openCanvas(600, 220, "ESPACE, Flèche HAUT ou CLIC pour sauter");
+      let y = 150, vy = 0, obs = [], score = 0, over = false, f = 0;
+
+      function jump() {
+        if (over) { playTrex(); return; }
+        if (y >= 150) vy = -12;
+      }
+      cv.onclick = jump;
+      document.onkeydown = e => { if (e.code === 'Space' || e.key === 'ArrowUp') { e.preventDefault(); jump(); } };
+
+      function step() {
+        ctx.clearRect(0, 0, 600, 220);
+        ctx.fillStyle = '#555'; ctx.fillRect(0, 190, 600, 2);
+
+        if (!over) {
+          f++; score += 0.15;
+          hud.innerText = "Score : " + Math.floor(score);
+          y += vy;
+          if (y < 150) vy += 0.7; else { y = 150; vy = 0; }
+
+          if (f % 75 === 0) obs.push({ x: 600, h: 25 + Math.random() * 20 });
+          for (let i = obs.length - 1; i >= 0; i--) {
+            obs[i].x -= 6;
+            if (50 < obs[i].x + 20 && 80 > obs[i].x && y + 40 > 190 - obs[i].h) over = true;
+            if (obs[i].x < -20) obs.splice(i, 1);
+          }
+        }
+
+        ctx.fillStyle = '#4ade80'; ctx.fillRect(50, y, 30, 40);
+        ctx.fillStyle = '#ef4444';
+        obs.forEach(o => ctx.fillRect(o.x, 190 - o.h, 20, o.h));
+
+        if (over) {
+          ctx.fillStyle = 'white'; ctx.font = '22px Arial'; ctx.textAlign = 'center';
+          ctx.fillText('PERDU ! Clique ou ESPACE pour rejouer', 300, 100);
+        }
+        loopId = requestAnimationFrame(step);
+      }
+      step();
+    }
+
+    // 2. JEU SUBWAY RUNNER (3 RAILS)
+    function playRunner() {
+      openCanvas(400, 450, "Flèches GAUCHE / DROITE pour changer de rail, HAUT pour sauter");
+      let lane = 1, jump = 0, obs = [], score = 0, over = false, f = 0;
+
+      document.onkeydown = e => {
+        if (over && e.code === 'Space') { playRunner(); return; }
+        if (e.key === 'ArrowLeft' && lane > 0) lane--;
+        if (e.key === 'ArrowRight' && lane < 2) lane++;
+        if (e.key === 'ArrowUp' && jump === 0) jump = 25;
+      };
+
+      function step() {
+        ctx.clearRect(0, 0, 400, 450);
+        [100, 200, 300].forEach(x => { ctx.fillStyle = '#333'; ctx.fillRect(x - 25, 0, 50, 450); });
+
+        if (!over) {
+          f++; score += 0.2;
+          hud.innerText = "Score : " + Math.floor(score);
+          if (jump > 0) jump--;
+          if (f % 45 === 0) obs.push({ l: Math.floor(Math.random() * 3), y: -50 });
+
+          for (let i = obs.length - 1; i >= 0; i--) {
+            obs[i].y += 6;
+            if (obs[i].y > 350 && obs[i].y < 410 && obs[i].l === lane && jump === 0) over = true;
+            if (obs[i].y > 460) obs.splice(i, 1);
+          }
+        }
+
+        let px = [100, 200, 300][lane];
+        let py = jump > 0 ? 360 : 380;
+        ctx.fillStyle = jump > 0 ? '#60a5fa' : '#2563eb';
+        ctx.fillRect(px - 18, py, 36, 40);
+
+        ctx.fillStyle = '#ef4444';
+        obs.forEach(o => ctx.fillRect([100, 200, 300][o.l] - 20, o.y, 40, 50));
+
+        if (over) {
+          ctx.fillStyle = 'white'; ctx.font = '20px Arial'; ctx.textAlign = 'center';
+          ctx.fillText('ATTRAPÉ ! Appuie sur ESPACE', 200, 220);
+        }
+        loopId = requestAnimationFrame(step);
+      }
+      step();
+    }
+
+    // 3. JEU SNAKE
+    function playSnake() {
+      openCanvas(400, 400, "Flèches du clavier pour diriger le serpent");
+      let snake = [{ x: 200, y: 200 }], food = { x: 100, y: 100 }, dx = 20, dy = 0, score = 0;
+      hud.innerText = "Score : 0";
+
+      document.onkeydown = e => {
+        if (e.key === 'ArrowLeft' && dx === 0) { dx = -20; dy = 0; }
+        if (e.key === 'ArrowRight' && dx === 0) { dx = 20; dy = 0; }
+        if (e.key === 'ArrowUp' && dy === 0) { dx = 0; dy = -20; }
+        if (e.key === 'ArrowDown' && dy === 0) { dx = 0; dy = 20; }
+      };
+
+      loopId = setInterval(() => {
+        let head = { x: snake[0].x + dx, y: snake[0].y + dy };
+        if (head.x < 0 || head.y < 0 || head.x >= 400 || head.y >= 400 || snake.some(s => s.x === head.x && s.y === head.y)) {
+          alert("Perdu ! Score : " + score); goHome(); return;
+        }
+        snake.unshift(head);
+        if (head.x === food.x && head.y === food.y) {
+          score++; hud.innerText = "Score : " + score;
+          food = { x: Math.floor(Math.random() * 20) * 20, y: Math.floor(Math.random() * 20) * 20 };
+        } else {
+          snake.pop();
+        }
+        ctx.clearRect(0, 0, 400, 400);
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(food.x, food.y, 18, 18);
+        ctx.fillStyle = '#4ade80'; snake.forEach(s => ctx.fillRect(s.x, s.y, 18, 18));
+      }, 110);
+    }
+  </script>
+</body>
+</html>
