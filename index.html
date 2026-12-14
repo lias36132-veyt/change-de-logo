@@ -3,7 +3,6 @@
 <head>
   <meta charset="UTF-8">
   <title>Accueil</title>
-  <!-- Relie ce fichier à tes réglages de logo/nom -->
   <script src="cloak.js"></script>
   <style>
     body {
@@ -40,10 +39,10 @@
 
     .games-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: 20px;
-      width: 80%;
-      max-width: 700px;
+      width: 85%;
+      max-width: 750px;
       margin-top: 40px;
     }
     .game-card {
@@ -62,10 +61,10 @@
 
     .screen {
       display: none;
-      margin-top: 20px;
+      margin-top: 25px;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
     }
 
     canvas {
@@ -73,11 +72,12 @@
       border: 3px solid #333;
       border-radius: 10px;
       box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+      cursor: pointer;
     }
 
     .hud {
       display: flex;
-      gap: 25px;
+      gap: 20px;
       font-size: 18px;
       font-weight: bold;
       background: #1e1e1e;
@@ -109,8 +109,13 @@
     <a href="settings.html">⚙️ Settings</a>
   </nav>
 
-  <!-- Menu de sélection -->
+  <!-- Menu principal -->
   <div class="games-grid" id="menuJeux">
+    <div class="game-card" onclick="demarrerTrex()">
+      <h2>🦖 T-Rex Dino</h2>
+      <p>Saute les cactus • Hors-ligne</p>
+    </div>
+
     <div class="game-card" onclick="demarrerRunner()">
       <h2>🏃 Subway Runner</h2>
       <p>3 Rails • Hors-ligne</p>
@@ -122,7 +127,20 @@
     </div>
   </div>
 
-  <!-- Écran 1 : Subway Runner (Hors-ligne) -->
+  <!-- ÉCRAN 1 : JEU T-REX -->
+  <div class="screen" id="trexScreen">
+    <div style="display:flex; width:100%; justify-content:space-between; align-items:center;">
+      <button class="back-btn" onclick="retourMenu()">⬅ Retour</button>
+      <div class="hud">
+        <span>Score : <span id="trexScore">0</span></span>
+        <span style="color:#60a5fa;">Record : <span id="trexBest">0</span></span>
+      </div>
+    </div>
+    <canvas id="trexCanvas" width="600" height="240"></canvas>
+    <div class="controls-hint">ESPACE / Flèche HAUT / Clic pour sauter | Flèche BAS pour se baisser</div>
+  </div>
+
+  <!-- ÉCRAN 2 : SUBWAY RUNNER -->
   <div class="screen" id="runnerScreen">
     <div style="display:flex; width:100%; justify-content:space-between; align-items:center;">
       <button class="back-btn" onclick="retourMenu()">⬅ Retour</button>
@@ -131,11 +149,11 @@
         <span style="color:#fbbf24;">Pièces : <span id="runCoins">0</span></span>
       </div>
     </div>
-    <canvas id="runnerCanvas" width="420" height="540"></canvas>
+    <canvas id="runnerCanvas" width="420" height="500"></canvas>
     <div class="controls-hint">⬅ ➡ Changer de rail | ⬆ Sauter | ⬇ Rouler</div>
   </div>
 
-  <!-- Écran 2 : Snake (Hors-ligne) -->
+  <!-- ÉCRAN 3 : SNAKE -->
   <div class="screen" id="snakeScreen">
     <div style="display:flex; width:100%; justify-content:space-between; align-items:center;">
       <button class="back-btn" onclick="retourMenu()">⬅ Retour</button>
@@ -146,233 +164,320 @@
   </div>
 
   <script>
-    let gameLoop = null;
+    let animFrame = null;
+    let gameTimer = null;
 
     function retourMenu() {
-      clearInterval(gameLoop);
-      cancelAnimationFrame(gameLoop);
+      cancelAnimationFrame(animFrame);
+      clearInterval(gameTimer);
       document.onkeydown = null;
+      document.onkeyup = null;
+      document.getElementById('trexScreen').style.display = 'none';
       document.getElementById('runnerScreen').style.display = 'none';
       document.getElementById('snakeScreen').style.display = 'none';
       document.getElementById('menuJeux').style.display = 'grid';
     }
 
     // ==========================================
-    // JEU 1 : SUBWAY RUNNER (3 RAILS HORS-LIGNE)
+    // JEU 1 : T-REX DINO (HORS-LIGNE)
     // ==========================================
-    function demarrerRunner() {
+    function demarrerTrex() {
       document.getElementById('menuJeux').style.display = 'none';
-      document.getElementById('runnerScreen').style.display = 'flex';
+      document.getElementById('trexScreen').style.display = 'flex';
 
-      const canvas = document.getElementById('runnerCanvas');
+      const canvas = document.getElementById('trexCanvas');
       const ctx = canvas.getContext('2d');
 
-      // Paramètres du joueur
-      let lane = 1; // 0 = gauche, 1 = milieu, 2 = droite
-      let playerX = 210;
-      let playerY = 440;
-      let isJumping = false;
-      let isRolling = false;
-      let jumpTimer = 0;
-      let rollTimer = 0;
-
-      // Paramètres du jeu
+      let dino = { x: 50, y: 180, w: 34, h: 44, vy: 0, gravity: 0.75, jumpPower: -13, grounded: true, ducking: false };
+      let obstacles = [];
       let speed = 6;
       let score = 0;
-      let coins = 0;
+      let best = localStorage.getItem('trexBest') || 0;
       let frame = 0;
-      let obstacles = [];
-      let coinList = [];
       let gameOver = false;
 
-      // Contrôles clavier
-      document.onkeydown = function(e) {
-        if (gameOver && e.code === 'Space') {
-          demarrerRunner();
+      document.getElementById('trexBest').innerText = best;
+
+      function sauter() {
+        if (gameOver) {
+          demarrerTrex();
           return;
         }
-        if ((e.key === 'ArrowLeft' || e.key === 'a') && lane > 0) lane--;
-        if ((e.key === 'ArrowRight' || e.key === 'd') && lane < 2) lane++;
-        if ((e.key === 'ArrowUp' || e.key === 'w') && !isJumping) {
-          isJumping = true;
-          isRolling = false;
-          jumpTimer = 28;
+        if (dino.grounded) {
+          dino.vy = dino.jumpPower;
+          dino.grounded = false;
         }
-        if ((e.key === 'ArrowDown' || e.key === 's') && !isRolling) {
-          isRolling = true;
-          isJumping = false;
-          rollTimer = 28;
+      }
+
+      canvas.onclick = sauter;
+
+      document.onkeydown = function(e) {
+        if (e.code === 'Space' || e.key === 'ArrowUp' || e.key === 'w') {
+          e.preventDefault();
+          sauter();
+        }
+        if (e.key === 'ArrowDown' || e.key === 's') {
+          e.preventDefault();
+          dino.ducking = true;
         }
       };
 
-      // Calcul de la position X selon la profondeur Y (effet 3D)
-      function getLaneX(laneIndex, y) {
-        const progress = y / canvas.height;
-        const center = canvas.width / 2;
-        const spread = 45 + progress * 95;
-        return center + (laneIndex - 1) * spread;
-      }
-
-      function update() {
-        if (gameOver) return;
-        frame++;
-        score += 0.2;
-        speed = 6 + Math.floor(score / 200) * 0.6;
-
-        document.getElementById('runScore').innerText = Math.floor(score);
-        document.getElementById('runCoins').innerText = coins;
-
-        // Mouvement fluide entre les rails
-        const targetX = getLaneX(lane, playerY);
-        playerX += (targetX - playerX) * 0.25;
-
-        // Gestion du saut et de la roulade
-        if (isJumping) {
-          jumpTimer--;
-          if (jumpTimer <= 0) isJumping = false;
+      document.onkeyup = function(e) {
+        if (e.key === 'ArrowDown' || e.key === 's') {
+          dino.ducking = false;
         }
-        if (isRolling) {
-          rollTimer--;
-          if (rollTimer <= 0) isRolling = false;
-        }
+      };
 
-        // Apparition des obstacles (trains et barrières)
-        if (frame % Math.max(35, Math.floor(75 - speed * 2)) === 0) {
-          const obsLane = Math.floor(Math.random() * 3);
-          const types = ['train', 'lowBarrier', 'highBarrier'];
-          const type = types[Math.floor(Math.random() * types.length)];
-          obstacles.push({ lane: obsLane, y: 120, type: type });
-        }
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        // Apparition des pièces
-        if (frame % 25 === 0) {
-          const coinLane = Math.floor(Math.random() * 3);
-          coinList.push({ lane: coinLane, y: 120 });
-        }
+        // Sol
+        ctx.strokeStyle = '#666';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 224);
+        ctx.lineTo(canvas.width, 224);
+        ctx.stroke();
 
-        // Mise à jour obstacles + collisions
-        for (let i = obstacles.length - 1; i >= 0; i--) {
-          let obs = obstacles[i];
-          obs.y += speed;
+        if (!gameOver) {
+          frame++;
+          score += 0.15;
+          speed = 6 + Math.floor(score / 100) * 0.5;
+          document.getElementById('trexScore').innerText = Math.floor(score);
 
-          // Vérification collision à hauteur du joueur
-          if (obs.y > 410 && obs.y < 465 && obs.lane === lane) {
-            if (obs.type === 'train') gameOver = true;
-            if (obs.type === 'lowBarrier' && !isJumping) gameOver = true;
-            if (obs.type === 'highBarrier' && !isRolling) gameOver = true;
+          // Physique du Dino
+          let currentH = dino.ducking && dino.grounded ? 24 : 44;
+          dino.y += dino.vy;
+          if (dino.y + currentH < 224) {
+            dino.vy += dino.gravity;
+            dino.grounded = false;
+          } else {
+            dino.y = 224 - currentH;
+            dino.vy = 0;
+            dino.grounded = true;
           }
 
-          if (obs.y > canvas.height + 100) obstacles.splice(i, 1);
-        }
+          // Création des cactus ou oiseaux
+          if (frame % Math.max(45, Math.floor(95 - speed * 3)) === 0) {
+            if (score > 150 && Math.random() > 0.65) {
+              // Oiseau en hauteur
+              obstacles.push({ x: canvas.width, y: 170, w: 30, h: 20, type: 'bird' });
+            } else {
+              // Cactus au sol
+              let h = 30 + Math.random() * 20;
+              obstacles.push({ x: canvas.width, y: 224 - h, w: 22, h: h, type: 'cactus' });
+            }
+          }
 
-        // Mise à jour pièces
-        for (let i = coinList.length - 1; i >= 0; i--) {
-          let c = coinList[i];
-          c.y += speed;
-          if (c.y > 415 && c.y < 465 && c.lane === lane) {
-            coins++;
-            score += 10;
-            coinList.splice(i, 1);
-          } else if (c.y > canvas.height + 50) {
-            coinList.splice(i, 1);
+          // Déplacement & Collisions
+          for (let i = obstacles.length - 1; i >= 0; i--) {
+            let obs = obstacles[i];
+            obs.x -= speed;
+
+            let dinoTop = dino.y;
+            let dinoBottom = dino.y + currentH;
+            let dinoRight = dino.x + (dino.ducking ? 44 : 30);
+
+            if (
+              dino.x < obs.x + obs.w - 4 &&
+              dinoRight > obs.x + 4 &&
+              dinoTop < obs.y + obs.h - 4 &&
+              dinoBottom > obs.y + 4
+            ) {
+              gameOver = true;
+              if (Math.floor(score) > best) {
+                best = Math.floor(score);
+                localStorage.setItem('trexBest', best);
+                document.getElementById('trexBest').innerText = best;
+              }
+            }
+
+            if (obs.x + obs.w < 0) obstacles.splice(i, 1);
           }
         }
-      }
 
-      function draw() {
-        // Ciel & Horizon (San Francisco)
-        ctx.fillStyle = '#1e3a8a';
-        ctx.fillRect(0, 0, canvas.width, 130);
+        // Dessiner le T-Rex
+        let drawH = dino.ducking && dino.grounded ? 24 : 44;
+        let drawW = dino.ducking && dino.grounded ? 46 : 32;
+        ctx.fillStyle = '#4ade80';
+        ctx.fillRect(dino.x, dino.y, drawW, drawH);
+        // Œil du Dino
+        ctx.fillStyle = '#000';
+        ctx.fillRect(dino.x + drawW - 10, dino.y + 6, 4, 4);
 
-        // Sol des voies ferrées
-        ctx.fillStyle = '#3f3f46';
-        ctx.fillRect(0, 130, canvas.width, canvas.height - 130);
-
-        // Dessin des 3 rails en perspective
-        ctx.strokeStyle = '#a1a1aa';
-        ctx.lineWidth = 3;
-        for (let l = 0; l < 3; l++) {
-          ctx.beginPath();
-          ctx.moveTo(getLaneX(l, 130) - 10, 130);
-          ctx.lineTo(getLaneX(l, canvas.height) - 25, canvas.height);
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.moveTo(getLaneX(l, 130) + 10, 130);
-          ctx.lineTo(getLaneX(l, canvas.height) + 25, canvas.height);
-          ctx.stroke();
-        }
-
-        // Dessin des pièces
-        coinList.forEach(c => {
-          const scale = (c.y - 100) / 400;
-          const x = getLaneX(c.lane, c.y);
-          ctx.fillStyle = '#fbbf24';
-          ctx.beginPath();
-          ctx.arc(x, c.y, Math.max(4, 12 * scale), 0, Math.PI * 2);
-          ctx.fill();
+        // Dessiner les obstacles
+        obstacles.forEach(obs => {
+          ctx.fillStyle = obs.type === 'bird' ? '#facc15' : '#ef4444';
+          ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
         });
 
-        // Dessin des obstacles
-        obstacles.forEach(obs => {
-          const scale = Math.max(0.2, (obs.y - 100) / 380);
-          const x = getLaneX(obs.lane, obs.y);
-          const w = 75 * scale;
+        if (gameOver) {
+          ctx.fillStyle = 'rgba(0,0,0,0.7)';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = 'white';
+          ctx.font = 'bold 24px Arial';
+          ctx.textAlign = 'center';
+          ctx.fillText('GAME OVER !', canvas.width / 2, 105);
+          ctx.font = '16px Arial';
+          ctx.fillStyle = '#60a5fa';
+          ctx.fillText('Appuie sur ESPACE ou Clique pour rejouer', canvas.width / 2, 140);
+        }
 
-          if (obs.type === 'train') {
-            const h = 95 * scale;
-            ctx.fillStyle = '#dc2626';
-            ctx.fillRect(x - w / 2, obs.y - h, w, h);
-            ctx.fillStyle = '#93c5fd';
-            ctx.fillRect(x - w / 2 + 6 * scale, obs.y - h + 10 * scale, w - 12 * scale, 25 * scale);
-          } else if (obs.type === 'lowBarrier') {
-            const h = 35 * scale;
-            ctx.fillStyle = '#f97316';
-            ctx.fillRect(x - w / 2, obs.y - h, w, h);
-} else if (obs.type === 'highBarrier') {
+        animFrame = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    // ==========================================
+    // JEU 2 : SUBWAY RUNNER (3 RAILS HORS-LIGNE)
+    // ==========================================
+    function demarrerRunner() {
+      document.getElementById('menuJeux').style.display = 'none';
+document.getElementById('runnerScreen').style.display = 'flex';
+const canvas = document.getElementById('runnerCanvas');
+const ctx = canvas.getContext('2d');
+let lane = 1;
+let playerX = 210;
+let playerY = 410;
+let isJumping = false;
+let isRolling = false;
+let jumpTimer = 0;
+let rollTimer = 0;
+let speed = 6;
+let score = 0;
+let coins = 0;
+let frame = 0;
+let obstacles = [];
+let coinList = [];
+let gameOver = false;
+document.onkeydown = function(e) {
+if (gameOver && e.code === 'Space') {
+demarrerRunner();
+return;
+}
+if ((e.key === 'ArrowLeft' || e.key === 'a') && lane > 0) lane--;
+if ((e.key === 'ArrowRight' || e.key === 'd') && lane < 2) lane++;
+if ((e.key === 'ArrowUp' || e.key === 'w') && !isJumping) {
+isJumping = true; isRolling = false; jumpTimer = 28;
+}
+if ((e.key === 'ArrowDown' || e.key === 's') && !isRolling) {
+isRolling = true; isJumping = false; rollTimer = 28;
+}
+};
+function getLaneX(laneIndex, y) {
+const progress = y / canvas.height;
+const center = canvas.width / 2;
+const spread = 45 + progress * 95;
+return center + (laneIndex - 1) * spread;
+}
+function loop() {
+if (!gameOver) {
+frame++;
+score += 0.2;
+speed = 6 + Math.floor(score / 200) * 0.6;
+document.getElementById('runScore').innerText = Math.floor(score);
+document.getElementById('runCoins').innerText = coins;
+const targetX = getLaneX(lane, playerY);
+playerX += (targetX - playerX) * 0.25;
+if (isJumping && --jumpTimer <= 0) isJumping = false;
+if (isRolling && --rollTimer <= 0) isRolling = false;
+if (frame % Math.max(35, Math.floor(75 - speed * 2)) === 0) {
+const types = ['train', 'lowBarrier', 'highBarrier'];
+obstacles.push({
+lane: Math.floor(Math.random() * 3),
+y: 120,
+type: types[Math.floor(Math.random() * types.length)]
+});
+}
+if (frame % 25 === 0) {
+coinList.push({ lane: Math.floor(Math.random() * 3), y: 120 });
+}
+for (let i = obstacles.length - 1; i >= 0; i--) {
+let obs = obstacles[i];
+obs.y += speed;
+if (obs.y > 380 && obs.y < 435 && obs.lane === lane) {
+if (obs.type === 'train') gameOver = true;
+if (obs.type === 'lowBarrier' && !isJumping) gameOver = true;
+if (obs.type === 'highBarrier' && !isRolling) gameOver = true;
+}
+if (obs.y > canvas.height + 100) obstacles.splice(i, 1);
+}
+for (let i = coinList.length - 1; i >= 0; i--) {
+let c = coinList[i];
+c.y += speed;
+if (c.y > 385 && c.y < 435 && c.lane === lane) {
+coins++; score += 10; coinList.splice(i, 1);
+} else if (c.y > canvas.height + 50) {
+coinList.splice(i, 1);
+}
+}
+}
+ctx.fillStyle = '#1e3a8a';
+ctx.fillRect(0, 0, canvas.width, 120);
+ctx.fillStyle = '#3f3f46';
+ctx.fillRect(0, 120, canvas.width, canvas.height - 120);
+ctx.strokeStyle = '#a1a1aa';
+ctx.lineWidth = 3;
+for (let l = 0; l < 3; l++) {
+ctx.beginPath();
+ctx.moveTo(getLaneX(l, 120) - 10, 120);
+ctx.lineTo(getLaneX(l, canvas.height) - 25, canvas.height);
+ctx.stroke();
+ctx.beginPath();
+ctx.moveTo(getLaneX(l, 120) + 10, 120);
+ctx.lineTo(getLaneX(l, canvas.height) + 25, canvas.height);
+ctx.stroke();
+}
+coinList.forEach(c => {
+const scale = (c.y - 90) / 380;
+ctx.fillStyle = '#fbbf24';
+ctx.beginPath();
+ctx.arc(getLaneX(c.lane, c.y), c.y, Math.max(4, 12 * scale), 0, Math.PI * 2);
+ctx.fill();
+});
+obstacles.forEach(obs => {
+const scale = Math.max(0.2, (obs.y - 90) / 360);
+const x = getLaneX(obs.lane, obs.y);
+const w = 75 * scale;
+if (obs.type === 'train') {
+const h = 95 * scale;
+ctx.fillStyle = '#dc2626';
+ctx.fillRect(x - w / 2, obs.y - h, w, h);
+} else if (obs.type === 'lowBarrier') {
+const h = 35 * scale;
+ctx.fillStyle = '#f97316';
+ctx.fillRect(x - w / 2, obs.y - h, w, h);
+} else {
 const h = 65 * scale;
 ctx.fillStyle = '#eab308';
 ctx.fillRect(x - w / 2, obs.y - h - 25 * scale, w, 25 * scale);
-ctx.fillRect(x - w / 2, obs.y - h, 6 * scale, h);
-ctx.fillRect(x + w / 2 - 6 * scale, obs.y - h, 6 * scale, h);
 }
 });
-// Dessin du personnage (Jake)
 let drawY = playerY;
-let pHeight = 55;
-if (isJumping) drawY -= Math.sin((jumpTimer / 28) * Math.PI) * 75;
-if (isRolling) {
-pHeight = 26;
-drawY += 28;
-}
-// Corps & Casquette
+let pHeight = 50;
+if (isJumping) drawY -= Math.sin((jumpTimer / 28) * Math.PI) * 70;
+if (isRolling) { pHeight = 24; drawY += 26; }
 ctx.fillStyle = '#2563eb';
 ctx.fillRect(playerX - 18, drawY - pHeight, 36, pHeight);
 ctx.fillStyle = '#ef4444';
 ctx.fillRect(playerX - 16, drawY - pHeight - 8, 32, 10);
-// Écran Game Over
 if (gameOver) {
 ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
 ctx.fillRect(0, 0, canvas.width, canvas.height);
 ctx.fillStyle = 'white';
-ctx.font = 'bold 30px Arial';
+ctx.font = 'bold 28px Arial';
 ctx.textAlign = 'center';
-ctx.fillText('ATTRAPÉ !', canvas.width / 2, 230);
-ctx.font = '18px Arial';
-ctx.fillText('Score : ' + Math.floor(score) + ' | Pièces : ' + coins, canvas.width / 2, 270);
+ctx.fillText('ATTRAPÉ !', canvas.width / 2, 220);
+ctx.font = '16px Arial';
 ctx.fillStyle = '#60a5fa';
-ctx.fillText('Appuie sur ESPACE pour rejouer', canvas.width / 2, 320);
+ctx.fillText('Appuie sur ESPACE pour rejouer', canvas.width / 2, 260);
 }
-}
-function loop() {
-update();
-draw();
-gameLoop = requestAnimationFrame(loop);
+animFrame = requestAnimationFrame(loop);
 }
 loop();
 }
 // ==========================================
-// JEU 2 : SNAKE (HORS-LIGNE)
+// JEU 3 : SNAKE (CORRIGÉ & HORS-LIGNE)
 // ==========================================
 function demarrerSnake() {
 document.getElementById('menuJeux').style.display = 'none';
@@ -382,39 +487,39 @@ const ctx = canvas.getContext('2d');
 const box = 20;
 let snake = [{ x: 9 * box, y: 10 * box }];
 let food = {
-x: Math.floor(Math.random() * 19 + 1) * box,
-y: Math.floor(Math.random() * 19 + 1) * box
+x: Math.floor(Math.random() * 19) * box,
+y: Math.floor(Math.random() * 19) * box
 };
 let score = 0;
 let d = "RIGHT";
 document.getElementById('snakeScore').innerText = score;
-document.onkeydown = function(event) {
-if (event.keyCode == 37 && d != "RIGHT") d = "LEFT";
-else if (event.keyCode == 38 && d != "DOWN") d = "UP";
-else if (event.keyCode == 39 && d != "LEFT") d = "RIGHT";
-else if (event.keyCode == 40 && d != "UP") d = "DOWN";
+document.onkeydown = function(e) {
+if (e.key === 'ArrowLeft' && d !== "RIGHT") d = "LEFT";
+else if (e.key === 'ArrowUp' && d !== "DOWN") d = "UP";
+else if (e.key === 'ArrowRight' && d !== "LEFT") d = "RIGHT";
+else if (e.key === 'ArrowDown' && d !== "UP") d = "DOWN";
 };
-gameLoop = setInterval(() => {
+gameTimer = setInterval(() => {
 ctx.fillStyle = "black";
 ctx.fillRect(0, 0, 400, 400);
 for (let i = 0; i < snake.length; i++) {
-ctx.fillStyle = (i == 0) ? "#2563eb" : "#60a5fa";
-ctx.fillRect(snake[i].x, snake[i].y, box, box);
+ctx.fillStyle = (i === 0) ? "#2563eb" : "#60a5fa";
+ctx.fillRect(snake[i].x, snake[i].y, box - 1, box - 1);
 }
 ctx.fillStyle = "#ef4444";
-ctx.fillRect(food.x, food.y, box, box);
+ctx.fillRect(food.x, food.y, box - 1, box - 1);
 let snakeX = snake[0].x;
 let snakeY = snake[0].y;
-if (d == "LEFT") snakeX -= box;
-if (d == "UP") snakeY -= box;
-if (d == "RIGHT") snakeX += box;
-if (d == "DOWN") snakeY += box;
-if (snakeX == food.x && snakeY == food.y) {
+if (d === "LEFT") snakeX -= box;
+if (d === "UP") snakeY -= box;
+if (d === "RIGHT") snakeX += box;
+if (d === "DOWN") snakeY += box;
+if (snakeX === food.x && snakeY === food.y) {
 score++;
 document.getElementById('snakeScore').innerText = score;
 food = {
-x: Math.floor(Math.random() * 19 + 1) * box,
-y: Math.floor(Math.random() * 19 + 1) * box
+x: Math.floor(Math.random() * 19) * box,
+y: Math.floor(Math.random() * 19) * box
 };
 } else {
 snake.pop();
@@ -424,7 +529,7 @@ if (
 snakeX < 0 || snakeY < 0 || snakeX >= 400 || snakeY >= 400 ||
 snake.some(part => part.x === newHead.x && part.y === newHead.y)
 ) {
-clearInterval(gameLoop);
+clearInterval(gameTimer);
 alert("Perdu ! Score : " + score);
 retourMenu();
 return;
