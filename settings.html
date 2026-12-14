@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Paramètres</title>
+  <script src="cloak.js"></script>
+  <style>
+    body {
+      background-color: #121212;
+      color: white;
+      font-family: Arial, sans-serif;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    /* Barre de navigation entre Jeux et Settings */
+    nav {
+      width: 100%;
+      background-color: #000;
+      padding: 15px;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      border-bottom: 1px solid #333;
+    }
+    nav a {
+      color: white;
+      text-decoration: none;
+      font-weight: bold;
+      padding: 8px 16px;
+      border-radius: 6px;
+      background-color: #222;
+    }
+    nav a.active {
+      background-color: #2563eb;
+    }
+
+    .container {
+      margin-top: 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+    .cloak-bar {
+      display: flex;
+      gap: 12px;
+      background-color: #000;
+      padding: 12px 18px;
+      border-radius: 10px;
+      border: 1px solid #333;
+    }
+    .cloak-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 6px;
+    }
+    .cloak-btn:hover {
+      background-color: #222;
+      transform: scale(1.1);
+    }
+    .cloak-btn img {
+      width: 28px;
+      height: 28px;
+      border-radius: 4px;
+    }
+    .custom-box {
+      background-color: #1e1e1e;
+      padding: 20px;
+      border-radius: 10px;
+      border: 1px solid #333;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 300px;
+    }
+    input, button.apply {
+      padding: 10px;
+      border-radius: 5px;
+      border: 1px solid #444;
+      background-color: #2a2a2a;
+      color: white;
+    }
+    button.apply {
+      background-color: #2563eb;
+      border: none;
+      font-weight: bold;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <a href="games.html">🎮 Jeux</a>
+    <a href="settings.html" class="active">⚙️ Settings</a>
+  </nav>
+
+  <div class="container">
+    <h3>1. Logos rapides :</h3>
+    <div class="cloak-bar">
+      <button class="cloak-btn" onclick="setCloak('Accueil - Classroom', 'https://gstatic.com')">
+        <img src="https://gstatic.com">
+      </button>
+      <button class="cloak-btn" onclick="setCloak('Mon Drive - Google Drive', 'https://gstatic.com')">
+        <img src="https://gstatic.com">
+      </button>
+      <button class="cloak-btn" onclick="setCloak('Google', 'https://google.com')">
+        <img src="https://google.com">
+      </button>
+      <button class="cloak-btn" onclick="setCloak('Clever | Portal', 'https://clever.com')">
+        <img src="https://clever.com">
+      </button>
+      <button class="cloak-btn" onclick="setCloak('Document sans titre - Google Docs', 'https://gstatic.com')">
+        <img src="https://gstatic.com">
+      </button>
+      <button class="cloak-btn" onclick="setCloak('Boîte de réception - Gmail', 'https://gstatic.com')">
+        <img src="https://gstatic.com">
+      </button>
+    </div>
+
+    <h3>2. Personnaliser avec ton fichier :</h3>
+    <div class="custom-box">
+      <input type="text" id="customTitle" placeholder="Nom de l'onglet (ex: Maths)">
+      <input type="file" id="customFile" accept="image/*">
+      <button class="apply" onclick="applyCustom()">Sauvegarder</button>
+    </div>
+  </div>
+
+  <script>
+    function applyCustom() {
+      const title = document.getElementById('customTitle').value;
+      const file = document.getElementById('customFile').files[0];
+
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          setCloak(title || document.title, e.target.result);
+          alert("Logo et nom enregistrés ! Va dans l'onglet Jeux.");
+        };
+        reader.readAsDataURL(file);
+      } else if (title) {
+        setCloak(title, null);
+        alert("Nom enregistré !");
+      }
+    }
+  </script>
+
+</body>
+</html>
