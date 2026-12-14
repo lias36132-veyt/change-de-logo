@@ -14,7 +14,6 @@
       flex-direction: column;
       align-items: center;
     }
-    /* Barre de navigation entre Jeux et Settings */
     nav {
       width: 100%;
       background-color: #000;
@@ -35,7 +34,6 @@
     nav a.active {
       background-color: #2563eb;
     }
-
     .container {
       margin-top: 40px;
       display: flex;
@@ -95,29 +93,29 @@
 <body>
 
   <nav>
-    <a href="games.html">🎮 Jeux</a>
+    <a href="index.html">🎮 Jeux</a>
     <a href="settings.html" class="active">⚙️ Settings</a>
   </nav>
 
   <div class="container">
     <h3>1. Logos rapides :</h3>
     <div class="cloak-bar">
-      <button class="cloak-btn" onclick="setCloak('Accueil - Classroom', 'https://gstatic.com')">
+      <button class="cloak-btn" title="Classroom" onclick="setCloak('Accueil - Classroom', 'https://gstatic.com')">
         <img src="https://gstatic.com">
       </button>
-      <button class="cloak-btn" onclick="setCloak('Mon Drive - Google Drive', 'https://gstatic.com')">
+      <button class="cloak-btn" title="Drive" onclick="setCloak('Mon Drive - Google Drive', 'https://gstatic.com')">
         <img src="https://gstatic.com">
       </button>
-      <button class="cloak-btn" onclick="setCloak('Google', 'https://google.com')">
+      <button class="cloak-btn" title="Google" onclick="setCloak('Google', 'https://google.com')">
         <img src="https://google.com">
       </button>
-      <button class="cloak-btn" onclick="setCloak('Clever | Portal', 'https://clever.com')">
+      <button class="cloak-btn" title="Clever" onclick="setCloak('Clever | Portal', 'https://clever.com')">
         <img src="https://clever.com">
       </button>
-      <button class="cloak-btn" onclick="setCloak('Document sans titre - Google Docs', 'https://gstatic.com')">
+      <button class="cloak-btn" title="Docs" onclick="setCloak('Document sans titre - Google Docs', 'https://gstatic.com')">
         <img src="https://gstatic.com">
       </button>
-      <button class="cloak-btn" onclick="setCloak('Boîte de réception - Gmail', 'https://gstatic.com')">
+      <button class="cloak-btn" title="Gmail" onclick="setCloak('Boîte de réception - Gmail', 'https://gstatic.com')">
         <img src="https://gstatic.com">
       </button>
     </div>
@@ -139,7 +137,7 @@
         const reader = new FileReader();
         reader.onload = (e) => {
           setCloak(title || document.title, e.target.result);
-          alert("Logo et nom enregistrés ! Va dans l'onglet Jeux.");
+          alert("Logo et nom enregistrés ! Clique sur Jeux en haut.");
         };
         reader.readAsDataURL(file);
       } else if (title) {
