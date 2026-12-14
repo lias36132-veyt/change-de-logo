@@ -5,15 +5,15 @@
   <title>Accueil</title>
   <script src="cloak.js"></script>
   <style>
-    body { background: #121212; color: white; font-family: Arial, sans-serif; margin: 0; display: flex; flex-direction: column; align-items: center; }
+    body { background: #202124; color: #9aa0a6; font-family: Arial, sans-serif; margin: 0; display: flex; flex-direction: column; align-items: center; user-select: none; }
     nav { width: 100%; background: #000; padding: 15px; display: flex; justify-content: center; gap: 20px; border-bottom: 1px solid #333; }
     nav a { color: white; text-decoration: none; font-weight: bold; padding: 8px 16px; border-radius: 6px; background: #222; }
     nav a.active { background: #2563eb; }
     .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; width: 90%; max-width: 750px; margin-top: 40px; }
-    .card { background: #1e1e1e; border: 1px solid #333; border-radius: 10px; padding: 20px; text-align: center; cursor: pointer; }
-    .card:hover { border-color: #2563eb; transform: scale(1.03); }
-    .screen { display: none; margin-top: 20px; flex-direction: column; align-items: center; gap: 10px; }
-    canvas { background: #1a1a1a; border: 2px solid #444; border-radius: 8px; }
+    .card { background: #292a2d; border: 1px solid #3c4043; border-radius: 10px; padding: 20px; text-align: center; cursor: pointer; color: white; }
+    .card:hover { border-color: #8ab4f8; transform: scale(1.03); }
+    .screen { display: none; margin-top: 30px; flex-direction: column; align-items: center; gap: 12px; }
+    canvas { background: #202124; border-radius: 8px; }
     .back { padding: 8px 15px; background: #dc2626; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
   </style>
 </head>
@@ -26,89 +26,217 @@
 
   <!-- MENU DES 3 JEUX -->
   <div class="grid" id="menu">
-    <div class="card" onclick="playTrex()"><h2>🦖 T-Rex</h2><p>Clique pour jouer</p></div>
-    <div class="card" onclick="playRunner()"><h2>🏃 Runner</h2><p>Clique pour jouer</p></div>
-    <div class="card" onclick="playSnake()"><h2>🐍 Snake</h2><p>Clique pour jouer</p></div>
+    <div class="card" onclick="playTrex()"><h2>🦖 T-Rex Chrome</h2><p>Style original • Hors-ligne</p></div>
+    <div class="card" onclick="playRunner()"><h2>🏃 Runner</h2><p>3 Rails • Hors-ligne</p></div>
+    <div class="card" onclick="playSnake()"><h2>🐍 Snake</h2><p>Classique • Hors-ligne</p></div>
   </div>
 
   <!-- ÉCRAN JEU -->
   <div class="screen" id="gameBox">
-    <div style="display:flex; gap:20px; align-items:center;">
+    <div style="display:flex; gap:20px; align-items:center; width: 100%; justify-content: space-between;">
       <button class="back" onclick="goHome()">⬅ Retour</button>
-      <b id="hud">Score : 0</b>
+      <b id="hud" style="color:#e8eaed; font-family: monospace; font-size: 18px;">HI 00000  00000</b>
     </div>
-    <canvas id="cv" width="600" height="300"></canvas>
-    <small id="hint" style="color:#aaa;"></small>
+    <canvas id="cv" width="650" height="220"></canvas>
+    <div id="infoText" style="max-width: 600px; text-align: left; font-size: 14px; line-height: 1.6;"></div>
   </div>
 
   <script>
     const cv = document.getElementById('cv');
     const ctx = cv.getContext('2d');
     const hud = document.getElementById('hud');
-    const hint = document.getElementById('hint');
+    const infoText = document.getElementById('infoText');
     let loopId = null;
 
     function goHome() {
       cancelAnimationFrame(loopId);
       clearInterval(loopId);
       document.onkeydown = null;
+      document.onkeyup = null;
       cv.onclick = null;
       document.getElementById('gameBox').style.display = 'none';
       document.getElementById('menu').style.display = 'grid';
     }
 
-    function openCanvas(w, h, textHint) {
+    function openCanvas(w, h, htmlInfo) {
       document.getElementById('menu').style.display = 'none';
       document.getElementById('gameBox').style.display = 'flex';
       cv.width = w;
       cv.height = h;
-      hint.innerText = textHint;
+      infoText.innerHTML = htmlInfo;
     }
 
-    // 1. JEU DU T-REX
+    // ==========================================
+    // 1. VRAI STYLE T-REX CHROME (PIXEL ART)
+    // ==========================================
     function playTrex() {
-      openCanvas(600, 220, "ESPACE, Flèche HAUT ou CLIC pour sauter");
-      let y = 150, vy = 0, obs = [], score = 0, over = false, f = 0;
+      openCanvas(650, 220, `
+        <h3 style="color:#e8eaed; margin:5px 0;">Appuyez sur le dinosaure ou sur la barre d'espace pour jouer</h3>
+        <div>Utilisez <b>ESPACE</b> ou <b>Flèche HAUT</b> pour sauter, et <b>Flèche BAS</b> pour vous baisser.</div>
+      `);
+
+      let started = false, over = false;
+      let y = 148, vy = 0, duck = false;
+      let speed = 6.5, score = 0, hi = Number(localStorage.getItem('dinoHi') || 0);
+      let obs = [], clouds = [{x: 150, y: 40}, {x: 420, y: 65}, {x: 600, y: 35}];
+      let frame = 0, groundX = 0;
 
       function jump() {
+        if (!started) { started = true; return; }
         if (over) { playTrex(); return; }
-        if (y >= 150) vy = -12;
+        if (y >= 148) vy = -12.5;
       }
+
       cv.onclick = jump;
-      document.onkeydown = e => { if (e.code === 'Space' || e.key === 'ArrowUp') { e.preventDefault(); jump(); } };
+      document.onkeydown = e => {
+        if (e.code === 'Space' || e.key === 'ArrowUp') { e.preventDefault(); jump(); }
+        if (e.key === 'ArrowDown') { e.preventDefault(); duck = true; }
+      };
+      document.onkeyup = e => { if (e.key === 'ArrowDown') duck = false; };
+
+      // Dessin Pixel-Art du T-Rex
+      function drawDino(x, y, frame, isDuck, isDead) {
+        ctx.fillStyle = '#9aa0a6';
+        if (isDuck && y >= 148) {
+          // Dino baissé
+          ctx.fillRect(x, y + 20, 44, 18);
+          ctx.fillRect(x + 36, y + 16, 16, 14);
+          ctx.fillStyle = '#202124';
+          ctx.fillRect(x + 42, y + 19, 3, 3);
+          ctx.fillStyle = '#9aa0a6';
+          if (Math.floor(frame / 6) % 2 === 0) ctx.fillRect(x + 10, y + 38, 6, 6);
+          else ctx.fillRect(x + 24, y + 38, 6, 6);
+          return;
+        }
+        // Tête & Museau
+        ctx.fillRect(x + 16, y, 22, 16);
+        ctx.fillRect(x + 30, y + 6, 10, 6);
+        // Œil
+        ctx.fillStyle = '#202124';
+        ctx.fillRect(x + 22, y + 4, 4, 4);
+        ctx.fillStyle = '#9aa0a6';
+        // Cou, Corps & Queue
+        ctx.fillRect(x + 14, y + 16, 14, 10);
+        ctx.fillRect(x + 6, y + 22, 22, 16);
+        ctx.fillRect(x, y + 20, 8, 12);
+        // Bras
+        ctx.fillRect(x + 28, y + 24, 6, 4);
+        // Pattes animées
+        if (!started || y < 148 || isDead) {
+          ctx.fillRect(x + 10, y + 38, 5, 8);
+          ctx.fillRect(x + 20, y + 38, 5, 8);
+        } else if (Math.floor(frame / 6) % 2 === 0) {
+          ctx.fillRect(x + 10, y + 38, 5, 8);
+          ctx.fillRect(x + 20, y + 38, 5, 4);
+        } else {
+          ctx.fillRect(x + 10, y + 38, 5, 4);
+          ctx.fillRect(x + 20, y + 38, 5, 8);
+        }
+      }
+
+      // Dessin Cactus Pixel-Art
+      function drawCactus(o) {
+        ctx.fillStyle = '#9aa0a6';
+        ctx.fillRect(o.x + 6, o.y, 8, o.h);
+        ctx.fillRect(o.x, o.y + 8, 6, 12);
+        ctx.fillRect(o.x, o.y + 16, 8, 4);
+        ctx.fillRect(o.x + 14, o.y + 6, 6, 12);
+        ctx.fillRect(o.x + 12, o.y + 14, 8, 4);
+      }
 
       function step() {
-        ctx.clearRect(0, 0, 600, 220);
-        ctx.fillStyle = '#555'; ctx.fillRect(0, 190, 600, 2);
+        ctx.fillStyle = '#202124';
+        ctx.fillRect(0, 0, 650, 220);
 
-        if (!over) {
-          f++; score += 0.15;
-          hud.innerText = "Score : " + Math.floor(score);
+        // Nuages
+        ctx.fillStyle = '#3c4043';
+        clouds.forEach(c => {
+          if (started && !over) c.x -= 1;
+          if (c.x < -50) c.x = 680;
+          ctx.fillRect(c.x, c.y, 42, 10);
+          ctx.fillRect(c.x + 10, c.y - 6, 22, 8);
+        });
+
+        // Sol pointillé style Chrome
+        ctx.fillStyle = '#5f6368';
+        ctx.fillRect(0, 194, 650, 2);
+        for (let i = 0; i < 660; i += 25) {
+          let gx = (i - groundX + 660) % 660;
+          ctx.fillRect(gx, 199, 8, 2);
+          ctx.fillRect((gx + 12) % 660, 204, 4, 2);
+        }
+
+        if (started && !over) {
+          frame++;
+          groundX = (groundX + speed) % 660;
+          score += 0.18;
+          speed = 6.5 + Math.floor(score / 100) * 0.4;
+
           y += vy;
-          if (y < 150) vy += 0.7; else { y = 150; vy = 0; }
+          if (y < 148) vy += 0.72; else { y = 148; vy = 0; }
 
-          if (f % 75 === 0) obs.push({ x: 600, h: 25 + Math.random() * 20 });
+          // Génération d'obstacles
+          if (frame % Math.max(45, Math.floor(90 - speed * 2)) === 0) {
+            if (score > 250 && Math.random() > 0.7) {
+              obs.push({ x: 660, y: 132, w: 30, h: 18, type: 'bird' });
+            } else {
+              let h = Math.random() > 0.5 ? 38 : 28;
+              obs.push({ x: 660, y: 194 - h, w: 20, h: h, type: 'cactus' });
+            }
+          }
+
+          // Collisions
+          let dTop = (duck && y >= 148) ? y + 18 : y + 4;
+          let dRight = (duck && y >= 148) ? 92 : 76;
           for (let i = obs.length - 1; i >= 0; i--) {
-            obs[i].x -= 6;
-            if (50 < obs[i].x + 20 && 80 > obs[i].x && y + 40 > 190 - obs[i].h) over = true;
-            if (obs[i].x < -20) obs.splice(i, 1);
+            let o = obs[i];
+            o.x -= speed;
+            if (54 < o.x + o.w - 3 && dRight > o.x + 3 && dTop < o.y + o.h - 3 && y + 44 > o.y + 3) {
+              over = true;
+              if (Math.floor(score) > hi) {
+                hi = Math.floor(score);
+                localStorage.setItem('dinoHi', hi);
+              }
+            }
+            if (o.x < -40) obs.splice(i, 1);
           }
         }
 
-        ctx.fillStyle = '#4ade80'; ctx.fillRect(50, y, 30, 40);
-        ctx.fillStyle = '#ef4444';
-        obs.forEach(o => ctx.fillRect(o.x, 190 - o.h, 20, o.h));
+        // Affichage Score style Chrome (00000)
+        let sStr = String(Math.floor(score)).padStart(5, '0');
+        let hStr = String(hi).padStart(5, '0');
+        hud.innerText = `HI ${hStr}   ${sStr}`;
+
+        // Dessin obstacles
+        obs.forEach(o => {
+          if (o.type === 'cactus') drawCactus(o);
+          else {
+            ctx.fillStyle = '#9aa0a6';
+            ctx.fillRect(o.x, o.y + 6, 28, 8);
+            ctx.fillRect(o.x + 8, Math.floor(frame / 8) % 2 === 0 ? o.y : o.y + 10, 10, 8);
+          }
+        });
+
+        drawDino(50, y, frame, duck, over);
 
         if (over) {
-          ctx.fillStyle = 'white'; ctx.font = '22px Arial'; ctx.textAlign = 'center';
-          ctx.fillText('PERDU ! Clique ou ESPACE pour rejouer', 300, 100);
+          ctx.fillStyle = '#e8eaed';
+          ctx.font = 'bold 20px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('G A M E   O V E R', 325, 95);
+          ctx.font = '14px Arial';
+          ctx.fillStyle = '#9aa0a6';
+          ctx.fillText('Appuyez sur ESPACE ou cliquez pour rejouer', 325, 120);
         }
+
         loopId = requestAnimationFrame(step);
       }
       step();
     }
 
-    // 2. JEU SUBWAY RUNNER (3 RAILS)
+    // ==========================================
+    // 2. JEU RUNNER (3 RAILS)
+    // ==========================================
     function playRunner() {
       openCanvas(400, 450, "Flèches GAUCHE / DROITE pour changer de rail, HAUT pour sauter");
       let lane = 1, jump = 0, obs = [], score = 0, over = false, f = 0;
@@ -128,62 +256,56 @@
           f++; score += 0.2;
           hud.innerText = "Score : " + Math.floor(score);
           if (jump > 0) jump--;
-          if (f % 45 === 0) obs.push({ l: Math.floor(Math.random() * 3), y: -50 });
+if (f % 45 === 0) obs.push({ l: Math.floor(Math.random() * 3), y: -50 });
+for (let i = obs.length - 1; i >= 0; i--) {
+obs[i].y += 6;
+if (obs[i].y > 350 && obs[i].y < 410 && obs[i].l === lane && jump === 0) over = true;
+if (obs[i].y > 460) obs.splice(i, 1);
+}
+}
+let px = [100, 200, 300][lane];
+let py = jump > 0 ? 360 : 380;
+ctx.fillStyle = jump > 0 ? '#60a5fa' : '#2563eb';
+ctx.fillRect(px - 18, py, 36, 40);
+ctx.fillStyle = '#ef4444';
+obs.forEach(o => ctx.fillRect([100, 200, 300][o.l] - 20, o.y, 40, 50));
+if (over) {
+ctx.fillStyle = 'white'; ctx.font = '20px Arial'; ctx.textAlign = 'center';
+ctx.fillText('ATTRAPÉ ! Appuie sur ESPACE', 200, 220);
+}
+loopId = requestAnimationFrame(step);
+}
+step();
+}
+// ==========================================
+// 3. JEU SNAKE
+// ==========================================
+function playSnake() {
+openCanvas(400, 400, "Flèches du clavier pour diriger le serpent");
+let snake = [{ x: 200, y: 200 }], food = { x: 100, y: 100 }, dx = 20, dy = 0, score = 0;
+hud.innerText = "Score : 0";
+document.onkeydown = e => {
+if (e.key === 'ArrowLeft' && dx === 0) { dx = -20; dy = 0; }
+if (e.key === 'ArrowRight' && dx === 0) { dx = 20; dy = 0; }
+if (e.key === 'ArrowUp' && dy === 0) { dx = 0; dy = -20; }
+if (e.key === 'ArrowDown' && dy === 0) { dx = 0; dy = 20; }
+};
+loopId = setInterval(() => {
+let head = { x: snake[0].x + dx, y: snake[0].y + dy };
+if (head.x < 0 || head.y < 0 || head.x >= 400 || head.y >= 400 || snake.some(s => s.x === head.x && s.y === head.y)) {
+alert("Perdu ! Score : " + score); goHome(); return;
+}
+snake.unshift(head);
+if (head.x === food.x && head.y === food.y) {
+score++; hud.innerText = "Score : " + score;
+food = { x: Math.floor(Math.random() * 20) * 20, y: Math.floor(Math.random() * 20) * 20 };
+} else {
+snake.pop();
+}
+ctx.clearRect(0, 0, 400, 400);
+ctx.fillStyle = '#ef4444'; ctx.fillRect(food.x, food.y, 18, 18);
+ctx.fillStyle = '#4ade80'; snake.forEach(s => ctx.fillRect(s.x, s.y, 18, 18));
+}, 110);
+}
 
-          for (let i = obs.length - 1; i >= 0; i--) {
-            obs[i].y += 6;
-            if (obs[i].y > 350 && obs[i].y < 410 && obs[i].l === lane && jump === 0) over = true;
-            if (obs[i].y > 460) obs.splice(i, 1);
-          }
-        }
 
-        let px = [100, 200, 300][lane];
-        let py = jump > 0 ? 360 : 380;
-        ctx.fillStyle = jump > 0 ? '#60a5fa' : '#2563eb';
-        ctx.fillRect(px - 18, py, 36, 40);
-
-        ctx.fillStyle = '#ef4444';
-        obs.forEach(o => ctx.fillRect([100, 200, 300][o.l] - 20, o.y, 40, 50));
-
-        if (over) {
-          ctx.fillStyle = 'white'; ctx.font = '20px Arial'; ctx.textAlign = 'center';
-          ctx.fillText('ATTRAPÉ ! Appuie sur ESPACE', 200, 220);
-        }
-        loopId = requestAnimationFrame(step);
-      }
-      step();
-    }
-
-    // 3. JEU SNAKE
-    function playSnake() {
-      openCanvas(400, 400, "Flèches du clavier pour diriger le serpent");
-      let snake = [{ x: 200, y: 200 }], food = { x: 100, y: 100 }, dx = 20, dy = 0, score = 0;
-      hud.innerText = "Score : 0";
-
-      document.onkeydown = e => {
-        if (e.key === 'ArrowLeft' && dx === 0) { dx = -20; dy = 0; }
-        if (e.key === 'ArrowRight' && dx === 0) { dx = 20; dy = 0; }
-        if (e.key === 'ArrowUp' && dy === 0) { dx = 0; dy = -20; }
-        if (e.key === 'ArrowDown' && dy === 0) { dx = 0; dy = 20; }
-      };
-
-      loopId = setInterval(() => {
-        let head = { x: snake[0].x + dx, y: snake[0].y + dy };
-        if (head.x < 0 || head.y < 0 || head.x >= 400 || head.y >= 400 || snake.some(s => s.x === head.x && s.y === head.y)) {
-          alert("Perdu ! Score : " + score); goHome(); return;
-        }
-        snake.unshift(head);
-        if (head.x === food.x && head.y === food.y) {
-          score++; hud.innerText = "Score : " + score;
-          food = { x: Math.floor(Math.random() * 20) * 20, y: Math.floor(Math.random() * 20) * 20 };
-        } else {
-          snake.pop();
-        }
-        ctx.clearRect(0, 0, 400, 400);
-        ctx.fillStyle = '#ef4444'; ctx.fillRect(food.x, food.y, 18, 18);
-        ctx.fillStyle = '#4ade80'; snake.forEach(s => ctx.fillRect(s.x, s.y, 18, 18));
-      }, 110);
-    }
-  </script>
-</body>
-</html>
